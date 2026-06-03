@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>TRABALHO FINAL</title>
+</head>
+<body>
+
+
+<h1>ISY.ONE - PAINEL DE AUTOMACÃO </h1>
+<p><i>O projeto!</i></p>
+
+<hr>
+
+<h3>Menu de Navegação:</h3>
+<button onclick="trocarAbaMaluco('overview')">1. Visão Geral / Terminal</button>
+<button onclick="trocarAbaMaluco('scripts')">2. Ver Scripts Cadastrados</button>
+<button onclick="trocarAbaMaluco('executions')">3. Histórico de Logs</button>
+<button onclick="trocarAbaMaluco('security')">4. Configurações de Segurança</button>
+
+<hr>
+<hr>
+<hr>
+
+<hr>
+
+
+
+<div id="panel-overview">
+    <h2>[PAINEL PRINCIPAL]</h2>
+    
+    <p><b>Scripts ativos no sistema:</b> 4</p>
+    <p><b>Quantidade de cliques hoje:</b> <span id="exec-count">12</span></p>
+    
+    <br>
+    <hr>
+
+    <h3>Disparar Script no Servidor:</h3>
+    <select id="script-select">
+        <option value="cleanup_logs.sh">cleanup_logs.sh (Limpar os logs cheios)</option>
+        <option value="check_docker.sh">check_docker.sh </option>
+        <option value="disk_report.sh">disk_report.sh (Espaço do HD)</option>
+        <option value="restart_nginx.sh">restart_nginx.sh </option>
+    </select>
+    
+    <button onclick="rodarSimulacaoMaluca()">FORÇAR EXECUÇÃO DIRETA</button>
+    
+    <br><br>
+    
+    <h3>Saída do Terminal (Preto e Branco):</h3>
+
+    <pre id="terminal-out" style="border: 1px solid black; padding: 10px; background: #eee;"># Aguardando clique... Não aperte duas vezes se travar.</pre>
+</div>
+<hr>
+<hr>
+<hr>
+
+<hr>
+
+<div id="panel-scripts" style="display:none;">
+    <h2>[LISTA DE SCRIPTS]</h2>
+    <ul>
+        <li><b>cleanup_logs.sh</b> - Deleta coisas velhas de 7 dias atrás</li>
+        <li><b>check_docker.sh</b> - Roda um docker ps pra ver o iFood</li>
+        <li><b>disk_report.sh</b> - Mostra se o HD tá em 99%</li>
+        <li><b>restart_nginx.sh</b> - Desliga e liga o Nginx </li>
+    </ul>
+    
+    <h3>Validação Anti-Hacker:</h3>
+    <p>Código da Regex que barra Command Injection: <code>^[a-zA-Z0-9_\-]+\.sh$</code></p>
+</div>
+
+
+<div id="panel-executions" style="display:none;">
+    <h2>[LOGS DE AUDITORIA - SQLITE]</h2>
+    <p>Dados vindos direto do arquivo /audit.db:</p>
+    <table border="1">
+        <tr>
+            <th>Script</th>
+            <th>ID da Execução</th>
+            <th>Status</th>
+        </tr>
+        <tr>
+            <td>cleanup_logs.sh</td>
+            <td>a3f8-9c12</td>
+            <td>SUCCESS (1.2s)</td>
+        </tr>
+        <tr>
+            <td>check_docker.sh</td>
+            <td>b7d1-4e77</td>
+            <td>SUCCESS (522ms)</td>
+        </tr>
+        <tr>
+            <td>restart_nginx.sh</td>
+            <td>c2a9-7f33</td>
+            <td>SUCCESS</td>
+        </tr>
+    </table>
+</div>
+
+
+<div id="panel-security" style="display:none;">
+    <h2>[EGURANÇA E DOCKER</h2>
+    <p><b>Token Secreto via Header:</b> <code id="token-val">544c5787-613a-4ac2-8e61-9e6486f8d74a</code></p>
+    
+    
+    <h3>Diretrizes do Container:</h3>
+    <ul>
+        <li>Imagem Base: Python 3.11-slim</li>
+        <li>Volume de Scripts montado como Read-Only (:ro)</li>
+        <li>Usuário temporário não-root</li>
+    </ul>
+</div>
+
+<script>
+
+var rodando_flag = false; 
+
+function trocarAbaMaluco(nomeDaAba) {
+
+    document.getElementById('panel-overview').style.display = 'none';
+    document.getElementById('panel-scripts').style.display = 'none';
+    document.getElementById('panel-executions').style.display = 'none';
+    document.getElementById('panel-security').style.display = 'none';
+    
+    
+    document.getElementById('panel-' + nomeDaAba).style.display = 'block';
+}
+
+var textosDoTerminal = {
+    'cleanup_logs.sh': "$ POST /api/v1/maintenance/run/cleanup_logs.sh\nAutenticando...\nConectando no servidor...\n[OK] Deletando /var/log/nginx/access.log\n[OK] Limpeza concluída!",
+    'check_docker.sh': "$ POST /api/v1/maintenance/run/check_docker.sh\n[DOCKER PS]:\n-> ifood-api-gateway (HEALTHY)\n-> ifood-order-svc (HEALTHY)\nFim.",
+    'disk_report.sh': "$ POST /api/v1/maintenance/run/disk_report.sh\n/dev/sda1 -> Uso em 64%\n/dev/sdb1 -> Uso em 91% [PERIGO]",
+    'restart_nginx.sh': "$ POST /api/v1/maintenance/run/restart_nginx.sh\nbash: nginx: command not found\n[ERRO] exit code 127"
+};
+
+function rodarSimulacaoMaluca() {
+    if (rodando_flag == true) {
+        alert("Espera terminar o outro!");
+        return;
+    }
+    
+    rodando_flag = true;
+    var scriptSelecionado = document.getElementById('script-select').value;
+    var terminal = document.getElementById('terminal-out');
+    
+    terminal.innerHTML = "Carregando... Chamando API fictícia...";
+    
+    setTimeout(function() {
+        terminal.innerHTML = textosDoTerminal[scriptSelecionado];
+        rodando_flag = false;
+        
+      
+        var txtContador = document.getElementById('exec-count').innerText;
+        document.getElementById('exec-count').innerText = parseInt(txtContador) + 1;
+    }, 1000);
+}
+</script>
+</body>
+</html>
